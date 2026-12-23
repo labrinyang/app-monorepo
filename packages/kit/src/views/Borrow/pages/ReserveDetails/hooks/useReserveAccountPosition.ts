@@ -1,7 +1,5 @@
 import { useCallback, useMemo, useRef } from 'react';
 
-import BigNumber from 'bignumber.js';
-
 import backgroundApiProxy from '@onekeyhq/kit/src/background/instance/backgroundApiProxy';
 import { usePromiseResult } from '@onekeyhq/kit/src/hooks/usePromiseResult';
 import { normalizeTaskAccountAddress } from '@onekeyhq/kit/src/views/Earn/tasks/taskAddress';
@@ -12,7 +10,10 @@ import type {
 } from '@onekeyhq/shared/types/staking';
 
 import { hasPositiveBorrowBalance } from '../../../components/borrowBalance.utils';
-import { getBorrowAssetByReserveAddress } from '../../../components/borrowReserve.utils';
+import {
+  getBorrowAssetByReserveAddress,
+  listSuppliedCollateral,
+} from '../../../components/borrowReserve.utils';
 
 // One line of the page's Your position (12-04): the token, what is held of
 // it and, for a supply, the rate it earns
@@ -28,11 +29,6 @@ export type IReserveMarketCollateral = {
   symbol: string;
   reserveAddress: string;
   contractAddress: string;
-};
-
-const fiatOf = (balance?: Partial<IBorrowBalance>) => {
-  const value = new BigNumber(balance?.fiatValue ?? '');
-  return value.isFinite() ? value : new BigNumber(0);
 };
 
 /**
@@ -135,18 +131,9 @@ export function useReserveAccountPosition({
     const hasSupplied = hasPositiveBorrowBalance(supplied?.suppliedAmount);
     const hasBorrowed = hasPositiveBorrowBalance(borrowed?.borrowedAmount);
     // Another token than this one: the loan is this token
-    const collateral = (reserves?.supplied?.assets ?? [])
-      .filter(
-        (asset) =>
-          asset !== supplied &&
-          hasPositiveBorrowBalance(asset.suppliedAmount) &&
-          asset.usageAsCollateral !== false &&
-          asset.canBeCollateral !== false,
-      )
-      .toSorted(
-        (a, b) =>
-          fiatOf(b.suppliedAmount).comparedTo(fiatOf(a.suppliedAmount)) ?? 0,
-      )[0];
+    const collateral = listSuppliedCollateral(reserves).find(
+      (asset) => asset !== supplied,
+    );
     const suppliedRow: IReservePositionRow | undefined =
       supplied && hasSupplied
         ? {

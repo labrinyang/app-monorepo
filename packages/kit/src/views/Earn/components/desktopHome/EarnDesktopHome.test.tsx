@@ -11,6 +11,7 @@ import { useEarnHomeSelectionRequest } from '../../hooks/useEarnHomeSelectionReq
 import { EarnDesktopHome } from './EarnDesktopHome';
 import { publishHomeNetWorth } from './earnNetWorthStore';
 
+import type { EarnDesktopBorrowTab } from './EarnDesktopBorrowTab';
 import type { EarnDesktopHero } from './EarnDesktopHero';
 
 jest.mock('@onekeyhq/shared/src/platformEnv', () => ({
@@ -112,7 +113,13 @@ jest.mock('./EarnAccountMarketsError', () => ({
   ),
 }));
 jest.mock('./EarnDesktopBorrowTab', () => ({
-  EarnDesktopBorrowTab: () => <div>Loans panel</div>,
+  EarnDesktopBorrowTab: ({
+    accountMarkets,
+  }: ComponentProps<typeof EarnDesktopBorrowTab>) => (
+    <div data-testid="loans-panel" data-markets={accountMarkets.length}>
+      Loans panel
+    </div>
+  ),
   useEarnDesktopOpenLoanPair: jest.fn(),
 }));
 jest.mock('./EarnDesktopEarnTab', () => ({
@@ -595,4 +602,21 @@ it('keeps Loans unmounted during cold start and preloads it hidden when pointed 
   expect(screen.getByText('Loans panel').parentElement?.style.display).toBe(
     'none',
   );
+});
+
+// The tab lists where the account can borrow: a market it only supplies in
+// is no loan, so the loans alone would leave it out
+it("hands Loans every market of the account, not only the account's loans", () => {
+  const owing = loan('1');
+  const supplyOnly = {
+    ...loan('0'),
+    reserves: { borrowed: { assets: [] } },
+  };
+  mockMarkets.mockReturnValue({
+    ...markets([owing]),
+    entries: [owing, supplyOnly],
+  });
+  render(<Home openAt={20} />);
+  fireEvent.click(screen.getByTestId('earn-desktop-tab-loans'));
+  expect(screen.getByTestId('loans-panel').dataset.markets).toBe('2');
 });

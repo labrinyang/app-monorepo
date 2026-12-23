@@ -540,6 +540,67 @@ describe('withLendingMarketPositions', () => {
       lendingMarketOf(card)?.summary?.alerts.map((alert) => alert.title.text),
     ).toEqual(['Paused', 'Close to liquidation']);
   });
+
+  // A deposit without a loan had no way to borrow from its card
+  it('hands the card what its supply can borrow, with a loan or without', () => {
+    const borrowableOf = (
+      borrowed: Array<[string, string, string]>,
+      rest?: Partial<IEarnDesktopAccountMarket>,
+    ) => {
+      const entry: IEarnDesktopAccountMarket = {
+        market: AAVE_CORE,
+        accountId: 'id',
+        reserves: {
+          ...reserves({ supplied: [['ETH', '2', '5000']], borrowed }),
+          supply: {
+            assets: [
+              {
+                reserveAddress: '0xeth',
+                token: borrowToken('ETH'),
+                canBeCollateral: true,
+                liquidationLtv: '80',
+              },
+            ],
+          },
+          borrow: {
+            assets: [
+              {
+                reserveAddress: '0xusdc',
+                token: borrowToken('USDC'),
+                available: balance('4000', '4000'),
+              },
+            ],
+          },
+        } as unknown as IBorrowReserveItem,
+        ...rest,
+      };
+      const { protocols } = buildEarnPortfolioView({
+        response: withLendingMarketPositions({
+          response: EMPTY,
+          entries: [entry],
+        }),
+        translate,
+      });
+      return lendingMarketOf(protocols[0].positions[0])?.summary?.borrowable;
+    };
+    const borrowable = {
+      fiatValue: 4000,
+      collateral: {
+        symbol: 'ETH',
+        reserveAddress: '0xeth',
+        contractAddress: '0xeth',
+      },
+      borrow: {
+        symbol: 'USDC',
+        reserveAddress: '0xusdc',
+        contractAddress: '0xusdc',
+      },
+    };
+    expect(borrowableOf([])).toEqual(borrowable);
+    expect(borrowableOf([['USDC', '100', '100']])).toEqual(borrowable);
+    // The last figures of a market that could not be read promise nothing
+    expect(borrowableOf([], { accountDataUnavailable: true })).toBeUndefined();
+  });
 });
 
 describe('buildLendingMarketSummary', () => {

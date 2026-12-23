@@ -117,6 +117,7 @@ jest.mock('@onekeyhq/shared/src/platformEnv', () => ({
   default: { isNative: false },
 }));
 jest.mock('../../components/desktopHome/EarnAccountMarketsError', () => ({}));
+jest.mock('../../components/desktopHome/EarnBorrowableParts', () => ({}));
 jest.mock('../../components/desktopHome/earnDesktopPressable', () => ({}));
 jest.mock('./EarnPositionHealthFactorRow', () => ({}));
 jest.mock('./mobile/earnLendingPositions', () => ({}));

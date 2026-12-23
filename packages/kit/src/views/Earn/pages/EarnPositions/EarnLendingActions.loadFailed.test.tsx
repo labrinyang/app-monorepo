@@ -77,6 +77,7 @@ jest.mock('@onekeyhq/shared/src/platformEnv', () => ({
   __esModule: true,
   default: { isNative: false },
 }));
+jest.mock('../../components/desktopHome/EarnBorrowableParts', () => ({}));
 jest.mock('../../components/desktopHome/earnDesktopPressable', () => ({}));
 jest.mock('./EarnPositionHealthFactorRow', () => ({}));
 jest.mock('./mobile/earnLendingPositions', () => ({}));

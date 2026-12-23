@@ -6,6 +6,8 @@ import {
   getBorrowBalanceAmount,
   hasPositiveBorrowBalance,
 } from '@onekeyhq/kit/src/views/Borrow/components/borrowBalance.utils';
+import { readMarketBorrowable } from '@onekeyhq/kit/src/views/Earn/components/desktopHome/earnBorrowable.utils';
+import type { IEarnMarketBorrowable } from '@onekeyhq/kit/src/views/Earn/components/desktopHome/earnBorrowable.utils';
 import {
   readLoanHealth,
   summarizeLoanPositionYield,
@@ -58,6 +60,8 @@ export type IEarnLendingMarketSummary = {
   platformBonus?: IBorrowReserveItem['overview']['platformBonus'];
   /** Whether the account has transactions listed in the market */
   hasHistory: boolean;
+  /** What it can borrow in the market now, while there is anything */
+  borrowable?: IEarnMarketBorrowable;
 };
 
 /** The market a lending card was read from, and the account it was read for */
@@ -478,7 +482,10 @@ export function withLendingMarketPositions({
           accountId,
           accountAddress,
           indexedAccountId,
-          summary: buildLendingMarketSummary({ reserves, healthFactor }),
+          summary: {
+            ...buildLendingMarketSummary({ reserves, healthFactor }),
+            borrowable: readMarketBorrowable(entry),
+          },
         }
       : undefined;
     const own = reportedInMarket(reported, market, accountAddress);

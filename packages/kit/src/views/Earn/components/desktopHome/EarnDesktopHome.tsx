@@ -841,6 +841,7 @@ export function EarnDesktopHome({
                   retryWallet={wallet.refresh}
                   onOpenPair={handleOpenLoanPair}
                   yourLoans={yourLoans}
+                  accountMarkets={accountMarkets.entries}
                 />
               </YStack>
             ) : null}

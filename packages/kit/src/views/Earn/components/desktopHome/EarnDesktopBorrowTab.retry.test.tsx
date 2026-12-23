@@ -13,6 +13,7 @@ import {
 import { buildLoanPairs } from './earnDesktopLoans.utils';
 
 import type { IEarnDesktopLoanPair } from './earnDesktopHome.utils';
+import type { IEarnDesktopAccountMarket } from './useEarnDesktopHomeData';
 
 // Off native, the tab's wide layout and the desktop design both start at
 // 768 px
@@ -215,6 +216,17 @@ jest.mock('./EarnDesktopSortLabel', () => ({
     hint?: string;
   }) => <span data-testid={testID} data-hint={hint} />,
 }));
+jest.mock('./EarnBorrowableMarkets', () => ({
+  EarnBorrowableMarkets: ({
+    entries,
+    loans,
+  }: {
+    entries: IEarnDesktopAccountMarket[];
+    loans: IEarnDesktopAccountMarket[];
+  }) => (
+    <div data-testid="borrowable">{`${entries.length}/${loans.length}`}</div>
+  ),
+}));
 jest.mock('./EarnDesktopYourLoans', () => ({
   EarnDesktopYourLoans: ({
     hasError,
@@ -286,6 +298,7 @@ const baseProps: ComponentProps<typeof EarnDesktopBorrowTab> = {
     onOpenMarket: jest.fn(),
     onRetry: jest.fn(),
   },
+  accountMarkets: [],
 };
 const getCollateral = () => screen.getByTestId('earn-desktop-loans-collateral');
 async function clickRetry(testID: string) {
@@ -442,6 +455,34 @@ it('lets a picked network go once the pickers leave it no pair, as the phone hom
   expect(screen.queryByDisplayValue('dai')).toBeNull();
   expect(screen.getByText('Aave Ethereum')).toBeTruthy();
 });
+
+// The wide home's tab and the Loans page: under the account's loans, over
+// the list
+it.each([true, false])(
+  'puts the markets the account can borrow in between its loans and the list (directory: %s)',
+  (directory) => {
+    mockDirectory = directory;
+    mockGetLoanPairs.mockReturnValue(new Promise(() => {}));
+    const owing = { market: healthy };
+    render(
+      <EarnDesktopBorrowTab
+        {...baseProps}
+        yourLoans={{ ...baseProps.yourLoans, loans: [owing], hasError: true }}
+        accountMarkets={[owing, { market: failed }]}
+      />,
+    );
+    const block = screen.getByTestId('borrowable');
+    expect(block.textContent).toBe('2/1');
+    expect(
+      block.compareDocumentPosition(screen.getByText('retry account')),
+    ).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+    expect(
+      block.compareDocumentPosition(
+        screen.getByTestId('earn-desktop-loans-table'),
+      ),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  },
+);
 
 const getNetApyHint = () =>
   screen.getByTestId('earn-desktop-loans-sort-net').getAttribute('data-hint');

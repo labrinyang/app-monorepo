@@ -41,6 +41,7 @@ import { NetworkFilterControl } from '../NetworkFilterControl';
 import { NetworkFilterPill } from '../NetworkFilterPill';
 
 import { EarnAccountMarketsError } from './EarnAccountMarketsError';
+import { EarnBorrowableMarkets } from './EarnBorrowableMarkets';
 import { ANIMATE_ONLY_BG_COLOR } from './earnDesktopColorEase';
 import {
   EARN_DESKTOP_LOAN_LTV,
@@ -72,6 +73,7 @@ import type {
   IEarnDesktopWalletNetworkGroup,
 } from './earnDesktopHome.utils';
 import type { IEarnDesktopYourLoansProps } from './EarnDesktopYourLoans';
+import type { IEarnDesktopAccountMarket } from './useEarnDesktopHomeData';
 
 // The labels and rows share columns, with the Earn table's gap between them
 const ROW_GAP = '$3';
@@ -978,6 +980,8 @@ type IBorrowTabProps = {
   onOpenPair: (pair: IEarnDesktopLoanPair) => void;
   /** The account's loans, shown over the list; each opens its market's page */
   yourLoans: IEarnDesktopYourLoansProps;
+  /** The account's markets: under its loans, those it can start one in */
+  accountMarkets: IEarnDesktopAccountMarket[];
   hasListError?: boolean;
   retryList?: () => Promise<void>;
   retryFailedReserves?: () => Promise<void>;
@@ -1008,6 +1012,7 @@ function BorrowTable({
   retryWallet,
   onOpenPair,
   yourLoans,
+  accountMarkets,
   hasListError: hasMarketListError,
   retryList: retryMarkets,
   retryFailedReserves,
@@ -1223,6 +1228,11 @@ function BorrowTable({
         onRetry={
           legacy && hasListError && retryList ? undefined : yourLoans.onRetry
         }
+      />
+      <EarnBorrowableMarkets
+        entries={accountMarkets}
+        loans={yourLoans.loans}
+        onWarm={warmLoanRouter}
       />
       <YStack gap="$4">
         <XStack ai="center" jc="space-between" gap="$4" flexWrap="wrap">

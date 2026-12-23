@@ -170,7 +170,7 @@ function addOption({
 }
 
 // A market's collateral and what it lends, as the Loans list reads them
-function getMarketAssets(
+export function getMarketAssets(
   { market, reserves }: IEarnDesktopMarketReserves,
   directoryRouteKey?: string,
 ) {

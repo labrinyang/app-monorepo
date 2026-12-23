@@ -1,9 +1,14 @@
+import BigNumber from 'bignumber.js';
+
 import {
   type IBorrowAsset,
+  type IBorrowBalance,
+  type IBorrowReserveItem,
   type IBorrowToken,
 } from '@onekeyhq/shared/types/staking';
 import type { IToken } from '@onekeyhq/shared/types/token';
 
+import { hasPositiveBorrowBalance } from './borrowBalance.utils';
 import { isAaveBorrowProvider } from './borrowNativeReserve.utils';
 
 export {
@@ -51,6 +56,29 @@ export function getBorrowAssetByReserveAddress<
       targetReserveAddress: reserveAddress,
     }),
   );
+}
+
+const fiatOf = (balance?: Partial<IBorrowBalance>) => {
+  const value = new BigNumber(balance?.fiatValue ?? '');
+  return value.isFinite() ? value : new BigNumber(0);
+};
+
+/**
+ * What the account supplies in a market that backs a loan there, the largest
+ * first. A flag the server leaves out rules nothing out
+ */
+export function listSuppliedCollateral(reserves?: IBorrowReserveItem) {
+  return (reserves?.supplied?.assets ?? [])
+    .filter(
+      (asset) =>
+        hasPositiveBorrowBalance(asset.suppliedAmount) &&
+        asset.usageAsCollateral !== false &&
+        asset.canBeCollateral !== false,
+    )
+    .toSorted(
+      (a, b) =>
+        fiatOf(b.suppliedAmount).comparedTo(fiatOf(a.suppliedAmount)) ?? 0,
+    );
 }
 
 export function getBorrowReserveTokenByAddress({

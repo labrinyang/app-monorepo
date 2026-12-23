@@ -50,6 +50,10 @@ import type {
 } from '@onekeyhq/shared/types/staking';
 
 import { EarnAccountMarketsError } from '../../components/desktopHome/EarnAccountMarketsError';
+import {
+  EarnBorrowableFigure,
+  useEarnOpenBorrowable,
+} from '../../components/desktopHome/EarnBorrowableParts';
 import { buildKeyboardPressProps } from '../../components/desktopHome/earnDesktopPressable';
 
 import { EarnPositionHealthFactorRow } from './EarnPositionHealthFactorRow';
@@ -158,6 +162,9 @@ type ILendingCard = {
 };
 
 const LendingCardContext = createContext<ILendingCard | undefined>(undefined);
+
+const lendingBorrowableOf = (card?: ILendingCard) =>
+  card?.readOnly ? undefined : card?.market.summary?.borrowable;
 
 /**
  * One lending card's market: its E-Mode read once for the card's E-Mode line
@@ -377,18 +384,62 @@ export function LendingPlatformBonusAction() {
 }
 
 /**
+ * What the account can borrow in the card's market, and Borrow: the Loans
+ * window there with what it supplies picked as the collateral, so a deposit
+ * alone is enough to start a loan. Nothing where nothing can be borrowed,
+ * nor on a card whose figures are from an earlier read
+ */
+function LendingBorrowable({ stacked }: { stacked: boolean }) {
+  const intl = useIntl();
+  const card = useContext(LendingCardContext);
+  const actions = usePortfolioLendingActions();
+  const openBorrowable = useEarnOpenBorrowable();
+  const borrowable = lendingBorrowableOf(card);
+  if (!card || !borrowable) {
+    return null;
+  }
+  return (
+    <XStack
+      testID="earn-portfolio-lending-borrowable"
+      ai="center"
+      gap="$3"
+      // On the phone the button goes to the card's edge, under its amounts
+      jc={stacked ? 'space-between' : undefined}
+    >
+      <EarnBorrowableFigure
+        labelId={ETranslations.defi_available_to_borrow}
+        value={borrowable.fiatValue}
+      />
+      <Button
+        testID="earn-portfolio-lending-borrow"
+        size="small"
+        variant="secondary"
+        flexShrink={0}
+        onPress={() => {
+          actions?.onOpenWindow();
+          openBorrowable(card.market.market, borrowable);
+        }}
+      >
+        {intl.formatMessage({ id: ETranslations.global_borrow })}
+      </Button>
+    </XStack>
+  );
+}
+
+/**
  * A lending card's figures line, what the market page showed over its
- * tables (demo 11-10): the Health Factor of a loan, the position's Net APY
- * and the market's E-Mode. One line in the wide layout, wrapping when it
- * must; on the phone the Health Factor and the Net APY share a line and
- * E-Mode goes under it. OneKey's bonus is a row of the card's rewards
+ * tables (demo 11-10): the Health Factor of a loan, the position's Net APY,
+ * the market's E-Mode and what can be borrowed. One line in the wide layout,
+ * wrapping when it must; on the phone the Health Factor and the Net APY share
+ * a line, and E-Mode and what can be borrowed go under it. OneKey's bonus is
+ * a row of the card's rewards
  */
 export function LendingHealthLine({
   meta,
   stacked = false,
 }: {
   meta?: IEarnPositionMeta;
-  /** the phone: E-Mode on a line of its own */
+  /** the phone: E-Mode, and what can be borrowed, on lines of their own */
   stacked?: boolean;
 }) {
   const card = useContext(LendingCardContext);
@@ -397,11 +448,12 @@ export function LendingHealthLine({
   const hasEMode =
     !card?.readOnly && Boolean(card?.eModeStatus?.categories?.length);
   const hasNetApy = Boolean(card?.market.summary?.netApyText);
+  const hasBorrowable = Boolean(lendingBorrowableOf(card));
   const healthFactor =
     meta?.kind === 'healthFactor' ? (
       <EarnPositionHealthFactorRow meta={meta} />
     ) : null;
-  if (!healthFactor && !hasNetApy && !hasEMode) {
+  if (!healthFactor && !hasNetApy && !hasEMode && !hasBorrowable) {
     return null;
   }
   if (stacked) {
@@ -414,14 +466,22 @@ export function LendingHealthLine({
           </XStack>
         ) : null}
         {hasEMode ? <LendingEModeTrigger /> : null}
+        <LendingBorrowable stacked />
       </YStack>
     );
   }
+  // The Health Factor and E-Mode keep to the top of what they are in, and the
+  // button makes the line taller than its text: in a cell each, they center
   return (
     <XStack ai="center" columnGap="$6" rowGap="$2" flexWrap="wrap">
-      {healthFactor}
+      {healthFactor ? <XStack>{healthFactor}</XStack> : null}
       <LendingNetApy />
-      {hasEMode ? <LendingEModeTrigger /> : null}
+      {hasEMode ? (
+        <XStack>
+          <LendingEModeTrigger />
+        </XStack>
+      ) : null}
+      <LendingBorrowable stacked={false} />
     </XStack>
   );
 }

@@ -132,6 +132,7 @@ function EarnLoansContent() {
               retryWallet={wallet.refresh}
               onOpenPair={handleOpenPair}
               yourLoans={yourLoans}
+              accountMarkets={accountMarkets.entries}
             />
           </YStack>
         </ScrollView>
